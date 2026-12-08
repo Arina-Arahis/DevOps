@@ -1,0 +1,45 @@
+
+- name: Install Docker and Compose
+  tags: [prepare]
+  ansible.builtin.apt:
+    name:
+      - docker.io
+      - docker-compose
+    state: present
+    update_cache: yes
+  when: ansible_os_family == "Debian"
+
+- name: Ensure Docker is running
+  tags: [prepare]
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: yes
+
+
+- name: Clone repositories
+  tags: [prepare]
+  ansible.builtin.git:
+    repo: "https://github.com/Arina-Arahis/{{ item }}.git"
+    dest: "/home/{{ ansible_user_id }}/ansible_lab/{{ item }}"
+    version: main
+    force: yes
+  loop:
+    - backend
+    - frontend
+
+
+- name: Copy docker-compose file
+  tags: [prepare]
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/docker-compose.yml"
+    dest: "/home/{{ ansible_user_id }}/ansible_lab/docker-compose.yml"
+    mode: '0644'
+
+
+- name: Start services
+  tags: [deploy]
+  community.docker.docker_compose_v2:
+    project_src: "/home/{{ ansible_user_id }}/ansible_lab"
+    state: present
+    build: always
